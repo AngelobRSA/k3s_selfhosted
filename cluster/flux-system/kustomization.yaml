@@ -10,3 +10,30 @@ resources:
 - cert-manager-config-kustomization.yaml
 - lilliput-kustomization.yaml
 
+# `flux install` ships allow-egress/allow-scraping/allow-webhooks NetworkPolicies
+# by default, and Renovate regenerates gotk-components.yaml with them on every
+# Flux bump. Here they blocked kubelet health probes (k3s kube-router + Cilium
+# dual enforcement, see 1f0257a), so they're deleted at build time instead of
+# hand-editing the generated file.
+patches:
+- patch: |
+    $patch: delete
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: allow-egress
+      namespace: flux-system
+- patch: |
+    $patch: delete
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: allow-scraping
+      namespace: flux-system
+- patch: |
+    $patch: delete
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: allow-webhooks
+      namespace: flux-system
