@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Read-only identity for the ops agent (github.com/AngelobRSA/bijouxlabs-ops-agent, private).
+# The agent runs OFF-cluster; only its credentials live here. Its guardrail is this RBAC,
+# not its prompt: everything below is get/list/watch, and Secrets are deliberately excluded.
+resources:
+  - namespace.yaml
+  - serviceaccount.yaml
+  - rbac.yaml

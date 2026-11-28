@@ -19,6 +19,7 @@ resources:
   - longhorn
   - cnpg
   - goldilocks
+  - ops-agent
   - replacements.sops.yaml
 
 # Centralized Replacements mapping ConfigMap values to manifest fields
