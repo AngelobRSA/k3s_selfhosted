@@ -13,3 +13,4 @@ configMapGenerator:
     files:
       - bridge.toml=files/bridge.toml
       - mosquitto.conf=files/mosquitto.conf
+      - sitecustomize.py=files/sitecustomize.py

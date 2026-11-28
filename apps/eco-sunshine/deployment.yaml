@@ -45,6 +45,9 @@ spec:
               value: INFO
             - name: DEEBOT_ANNOUNCE_IP
               value: "192.168.0.163"
+            # Loads files/sitecustomize.py: widens the broker's TLS ciphers for the U2.
+            - name: PYTHONPATH
+              value: /patch
           ports:
             - { name: mqtt-tls, containerPort: 8883 }
             - { name: lookup, containerPort: 8007 }
@@ -56,6 +59,10 @@ spec:
               readOnly: true
             - name: data
               mountPath: /data
+            - name: config
+              mountPath: /patch/sitecustomize.py
+              subPath: sitecustomize.py
+              readOnly: true
           readinessProbe:
             tcpSocket:
               port: panel
