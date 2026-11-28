@@ -17,7 +17,7 @@ spec:
   chart:
     spec:
       chart: longhorn
-      version: 1.12.1
+      version: 1.13.0
       sourceRef:
         kind: HelmRepository
         name: longhorn
@@ -61,7 +61,6 @@ spec:
       replicaZoneSoftAntiAffinity: false
       allowVolumeCreationWithDegradedAvailability: false
       disableRevisionCounter: "true"
-      defaultLonghornStaticDataCompliance: false
       # ⚠️ RENAMED IN LONGHORN 1.9 — was `orphanAutoDeletion: true` here until
       # 2026-08-10. That key stopped existing, the chart silently dropped it
       # (same class as [[reference_helm_silent_unknown_values]]), and the live
