@@ -20,7 +20,7 @@ spec:
   chart:
     spec:
       chart: metallb
-      version: "0.15.2"
+      version: "0.16.2"
       sourceRef:
         kind: HelmRepository
         name: metallb
@@ -36,6 +36,11 @@ spec:
   upgrade:
     crds: Skip
   values:
+    # 0.16 made frr-k8s the default BGP backend (frrk8s.enabled: true). Left
+    # on, it brings back a whole FRR DaemonSet + controller + webhook + 5 CRDs
+    # that speaker.frr.enabled=false below was put there to remove. Pure L2.
+    frrk8s:
+      enabled: false
     speaker:
       frr:
         # Cluster is pure L2/ARP: zero BGPPeer, BGPAdvertisement, Community or
