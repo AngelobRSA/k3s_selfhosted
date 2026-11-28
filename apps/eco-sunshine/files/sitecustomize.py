@@ -62,6 +62,38 @@ def _patch_request_ids() -> None:
         uuid4=lambda: types.SimpleNamespace(hex="".join(secrets.choice(alphabet) for _ in range(4))))
 
 
+def _unwrap(p):  # type: ignore[no-untyped-def]
+    """U2 envelope {"body":{"code","msg","data"},"header":{...}} -> eco-sunshine's flat
+    {"ret":"ok", **data}. Lists (getLifeSpan) become {type: left}; other lists are kept
+    under "items". Anything not in that envelope passes through unchanged."""
+    if not (isinstance(p, dict) and isinstance(p.get("body"), dict) and "header" in p):
+        return p
+    body = p["body"]
+    code = body.get("code", 0)
+    if code not in (0, None):
+        return {"ret": "fail", "errno": code, "debug": body.get("msg")}
+    data = body.get("data")
+    if isinstance(data, list):
+        if all(isinstance(d, dict) and "type" in d and "left" in d for d in data):
+            data = {d["type"]: d["left"] for d in data}
+        else:
+            data = {"items": data}
+    return {"ret": "ok", **(data if isinstance(data, dict) else {})}
+
+
+def _patch_envelope() -> None:
+    """6. Reply envelope: eco-sunshine expects flat replies ({"ret":"ok","value":95});
+    the U2 wraps every reply and report in {"body":{"code","msg","data"},"header"}.
+    mqtt_transport parses with json.loads in exactly one place (_on_message), so give
+    the module a json whose loads() unwraps."""
+    import json
+    import types
+    from eco_sunshine import mqtt_transport as mt
+
+    mt.json = types.SimpleNamespace(loads=lambda s: _unwrap(json.loads(s)),
+                                    dumps=json.dumps, JSONDecodeError=json.JSONDecodeError)
+
+
 def _patch_dialect() -> None:
     from eco_sunshine.mqtt_commander import MqttCommander
     orig = MqttCommander._fire
@@ -100,7 +132,8 @@ def _patch_replies() -> None:
     RobotState.update_report = update_report
 
 
-for _p in (_patch_tls, _patch_sender, _patch_request_ids, _patch_dialect, _patch_replies):
+for _p in (_patch_tls, _patch_sender, _patch_request_ids, _patch_envelope, _patch_dialect,
+           _patch_replies):
     try:
         _p()
     except Exception as e:  # not the bridge process (e.g. pip), or upstream changed
