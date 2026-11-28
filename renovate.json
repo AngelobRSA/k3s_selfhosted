@@ -54,6 +54,11 @@
       "matchPackageNames": ["**/meilisearch", "**/redis", "**/valkey**", "**/postgres**", "**/mariadb", "**/mongo**", "redis", "postgres"],
       "groupName": "Apps (review)",
       "automerge": false
+    },
+    {
+      "description": "immich chart held below 0.13: 0.13 fails values-schema validation and needs its own values migration. A '# held' comment next to the tag does NOT stop Renovate (PR #16 bumped it anyway).",
+      "matchPackageNames": ["ghcr.io/immich-app/immich-charts/immich"],
+      "allowedVersions": "<0.13"
     }
   ]
 }
