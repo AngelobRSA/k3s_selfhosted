@@ -47,6 +47,21 @@ def _patch_sender() -> None:
     mt.command_topic = command_topic   # looked up as a module global at call time
 
 
+def _patch_request_ids() -> None:
+    """5. Request IDs: the cloud uses 4-char IDs (e.g. "rgdK"); eco-sunshine uses 16 hex
+    chars, which the U2 never answers (and they seem to stall it, so short-ID commands
+    arriving at the same time get dropped too). mqtt_transport only uses
+    uuid.uuid4().hex[:16] for request IDs, so swap its `uuid` for a 4-char generator."""
+    import secrets
+    import string
+    import types
+    from eco_sunshine import mqtt_transport as mt
+
+    alphabet = string.ascii_letters + string.digits
+    mt.uuid = types.SimpleNamespace(
+        uuid4=lambda: types.SimpleNamespace(hex="".join(secrets.choice(alphabet) for _ in range(4))))
+
+
 def _patch_dialect() -> None:
     from eco_sunshine.mqtt_commander import MqttCommander
     orig = MqttCommander._fire
@@ -85,7 +100,7 @@ def _patch_replies() -> None:
     RobotState.update_report = update_report
 
 
-for _p in (_patch_tls, _patch_sender, _patch_dialect, _patch_replies):
+for _p in (_patch_tls, _patch_sender, _patch_request_ids, _patch_dialect, _patch_replies):
     try:
         _p()
     except Exception as e:  # not the bridge process (e.g. pip), or upstream changed
