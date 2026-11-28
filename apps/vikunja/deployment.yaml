@@ -4,8 +4,8 @@ metadata:
   name: vikunja
   namespace: vikunja
 spec:
-  # Parked 2026-10-27: unused. Data PVC kept (still in the daily backup).
-  replicas: 0
+  # Parked 2026-10-27, revived 2026-11-28 to track the alert-driven ops agent.
+  replicas: 1
   selector:
     matchLabels:
       app: vikunja
