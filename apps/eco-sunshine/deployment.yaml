@@ -1,0 +1,136 @@
+# eco-sunshine: self-hosted replacement for the Ecovacs cloud (github.com/Dahrkael/eco-sunshine).
+# The Deebot U2 (192.168.0.107) is redirected here by a robot-only NAT rule on VyOS:
+# it speaks MQTT over TLS on :443 and does NOT verify the server certificate.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eco-sunshine
+  namespace: eco-sunshine
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: eco-sunshine
+  template:
+    metadata:
+      labels:
+        app: eco-sunshine
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: bridge
+          image: ghcr.io/dahrkael/eco-sunshine:0.2.0
+          args: ["serve", "-c", "/config/bridge.toml", "--mqtt"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: TZ
+              value: Africa/Johannesburg
+            - name: DEEBOT_LOG_LEVEL
+              value: INFO
+            - name: DEEBOT_ANNOUNCE_IP
+              value: "192.168.0.163"
+          ports:
+            - { name: mqtt-tls, containerPort: 8883 }
+            - { name: lookup, containerPort: 8007 }
+            - { name: panel, containerPort: 8181 }
+            - { name: xmpp, containerPort: 5223 }
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            tcpSocket:
+              port: panel
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: mqtt-tls
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 20m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: config
+          configMap:
+            name: eco-sunshine-config
+        - name: data
+          persistentVolumeClaim:
+            claimName: eco-sunshine-data
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mosquitto
+  namespace: eco-sunshine
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mosquitto
+  template:
+    metadata:
+      labels:
+        app: mosquitto
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1883
+        runAsGroup: 1883
+      containers:
+        - name: mosquitto
+          image: eclipse-mosquitto:2.0.22
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - { name: mqtt, containerPort: 1883 }
+          volumeMounts:
+            - name: config
+              mountPath: /mosquitto/config/mosquitto.conf
+              subPath: mosquitto.conf
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: mqtt
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+      volumes:
+        - name: config
+          configMap:
+            name: eco-sunshine-config

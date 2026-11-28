@@ -1,0 +1,29 @@
+# Robot-facing endpoints on a dedicated LAN IP. VyOS NATs the U2's :443 here.
+apiVersion: v1
+kind: Service
+metadata:
+  name: eco-sunshine
+  namespace: eco-sunshine
+  annotations:
+    metallb.universe.tf/address-pool: lan-pool
+    metallb.universe.tf/loadBalancerIPs: 192.168.0.163
+spec:
+  type: LoadBalancer
+  selector:
+    app: eco-sunshine
+  ports:
+    - { name: mqtt-robot, port: 443, targetPort: mqtt-tls }   # what the U2 actually dials
+    - { name: mqtt-tls, port: 8883, targetPort: mqtt-tls }
+    - { name: lookup, port: 8007, targetPort: lookup }
+    - { name: panel, port: 8181, targetPort: panel }          # web panel, LAN only, no auth
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mosquitto
+  namespace: eco-sunshine
+spec:
+  selector:
+    app: mosquitto
+  ports:
+    - { name: mqtt, port: 1883, targetPort: mqtt }

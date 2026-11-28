@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: eco-sunshine-data
+  namespace: eco-sunshine
+spec:
+  accessModes:
+    - ReadWriteOnce
+  # Holds the auto-generated CA + server cert (/data/certs) and the bridge
+  # state (/data/bridge: robot registry, map, positions). Losing the CA is
+  # survivable for the U2 (it does not verify certs), but keep it anyway.
+  storageClassName: longhorn-nvme
+  resources:
+    requests:
+      storage: 1Gi

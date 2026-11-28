@@ -1,0 +1,35 @@
+# eco-sunshine bridge config. Mirrors upstream configs/bridge.toml (the tested
+# production path) with our paths and announce IP.
+panel_port = 8181
+state_file = "/data/bridge/state.json"
+
+[servers]
+lookup = true              # :8007  robot bootstrap (lookup.do)
+xmpp = true                # :5223  930-era robots; unused here, kept to stay on the tested path
+mqtt = true                # :8883  TLS MQTT broker; the U2 reaches it on :443 (Service maps 443 -> 8883)
+announce_ip = "192.168.0.163"
+ca_file = "/data/certs/ca.crt"
+server_cert = "/data/certs/bumper.crt"
+server_key = "/data/certs/bumper.key"
+
+[bumper]
+host = "127.0.0.1"
+port = 5223
+uid = "fuid_tmpuser"
+resource = "bridge"
+ca_file = "/data/certs/ca.crt"
+
+# Home Assistant side: entities via MQTT discovery on the in-namespace mosquitto.
+[mqtt]
+host = "mosquitto"
+port = 1883
+base_topic = "deebot"
+enabled = true
+discovery = true
+
+[bumper_mqtt]
+host = "127.0.0.1"
+port = 8883
+ca_file = "/data/certs/ca.crt"
+enabled = true
+robots = []
