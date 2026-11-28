@@ -124,6 +124,9 @@ def _patch_replies() -> None:
         if n == "lifeSpan" and isinstance(data, list):
             data = {d["type"]: d["left"] for d in data
                     if isinstance(d, dict) and "type" in d and "left" in d}
+        elif n == "cleanInfo" and isinstance(data, dict) and data.get("state") == "goCharging" \
+                and not (data.get("cleanState") or {}).get("motionState"):
+            data = dict(data, state="going")   # eco-sunshine maps "going" -> returning
         elif n == "chargeState" and isinstance(data, dict) and "isCharging" in data \
                 and "mode" not in data:
             data = dict(data, mode="slot_charging" if data["isCharging"] else "idle")
