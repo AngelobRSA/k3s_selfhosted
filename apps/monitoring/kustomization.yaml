@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - secrets/deadman-secret.sops.yaml
+  - secrets/ops-agent-token.sops.yaml
   - helmrelease.yaml
   - dashboards/smartctl.yaml
   - dashboards/hardware.yaml

@@ -176,6 +176,10 @@ spec:
         # rendered verbatim into a Secret AND visible on the HelmRelease object.
         secrets:
           - alertmanager-deadman
+          # Holds the ops-agent webhook bearer token. Alertmanager cannot send
+          # arbitrary headers, but http_config.authorization IS first-class, so
+          # the token rides in via credentials_file (see the ops-agent receiver).
+          - alertmanager-ops-agent
 
       config:
         global:
@@ -230,6 +234,23 @@ spec:
             webhook_configs:
               - url: "http://ntfy.ntfy.svc.cluster.local/bijouxlabs-critical?template=bijouxlabs&priority=urgent&click=https%3A%2F%2Fgrafana.bijouxlabs.cc%2Fd%2Fhardware-bijouxlabs"
                 send_resolved: true
+
+          # The off-cluster ops agent (github.com/AngelobRSA/bijouxlabs-ops-agent)
+          # on the desktop. It diagnoses actionable alerts and writes a report.
+          # Reached at the desktop's LAN IP (Alertmanager pods SNAT to their node
+          # IP; the desktop nftables allows 192.168.0.0/24 -> tcp/8787). Auth is a
+          # Bearer token from the mounted alertmanager-ops-agent secret; it MUST
+          # equal WEBHOOK_TOKEN in /etc/ops-agent/ops-agent.env. send_resolved:true
+          # lets the agent clear its dedupe fingerprint when an alert resolves, so
+          # the same alert can be investigated again if it recurs.
+          - name: ops-agent
+            webhook_configs:
+              - url: "http://192.168.0.55:8787/alertmanager"
+                send_resolved: true
+                http_config:
+                  authorization:
+                    type: Bearer
+                    credentials_file: /etc/alertmanager/secrets/alertmanager-ops-agent/token
 
         route:
           # Grouping controls both notification count AND message size — one
@@ -288,6 +309,25 @@ spec:
               group_wait: 0s
               group_interval: 5m
               repeat_interval: 5m
+
+            # Actionable alerts -> the off-cluster ops agent for diagnosis.
+            # continue: true is load-bearing: matching normally STOPS at the first
+            # hit, so without it an actionable alert would reach the agent and
+            # never ntfy. With it, the alert ALSO falls through to the severity/
+            # alertname routes below for the normal notification — Angelo still
+            # gets the ping, now alongside an investigation. Only rules that carry
+            # `actionable: "true"` reach here; today that is HostRootDiskSpace{Low,
+            # Critical}. The agent's own dedupe + MAX_RUNS_PER_HOUR cap repeats.
+            # Must stay above the notification routes; order vs Watchdog is fine
+            # (Watchdog stops first and never carries the actionable label).
+            - matchers:
+                - actionable = "true"
+              receiver: ops-agent
+              continue: true
+              # Investigate promptly, but let a burst group so one host's disk
+              # low + critical arrive as one job rather than two.
+              group_wait: 30s
+              repeat_interval: 6h
 
             - matchers:
                 - alertname = "ProxmoxHostDown"

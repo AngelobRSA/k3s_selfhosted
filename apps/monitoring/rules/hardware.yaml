@@ -327,6 +327,10 @@ spec:
           labels:
             severity: warning
             component: disk
+            # Routes to the off-cluster ops agent for diagnosis (what is eating
+            # the disk) in addition to the normal ntfy ping. See the ops-agent
+            # receiver + `actionable = "true"` route in helmrelease.yaml.
+            actionable: "true"
           annotations:
             summary: "Root filesystem has {{ $value | humanize }}B free on {{ $labels.nodename }}{{ $labels.instance }}"
             description: >-
@@ -344,6 +348,9 @@ spec:
           labels:
             severity: critical
             component: disk
+            # Routes to the off-cluster ops agent for diagnosis in addition to
+            # the critical ntfy ping. See helmrelease.yaml's `actionable` route.
+            actionable: "true"
           annotations:
             summary: "Root filesystem has {{ $value | humanize }}B free on {{ $labels.nodename }}{{ $labels.instance }}"
             description: >-
