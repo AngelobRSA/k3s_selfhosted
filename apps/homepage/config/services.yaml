@@ -4,6 +4,11 @@
         description: Photo management & facial recognition
         icon: immich.png
         siteMonitor: https://photos.bijouxlabs.cc
+    - OCIS:
+        href: https://drive.bijouxlabs.cc
+        description: Self-hosted drive & file sync
+        icon: owncloud.png
+        siteMonitor: https://drive.bijouxlabs.cc
     - Copyparty:
         href: https://files.bijouxlabs.cc
         description: Fileshare
