@@ -248,7 +248,7 @@ spec:
             description: >-
               Deliberately critical, overriding the upstream warning-level
               KubeNodeNotReady. If this is a master, etcd quorum is degraded:
-              5 members tolerate only 2 losses.
+              3 members tolerate only 1 loss.
 
         # Nothing detected the silent VM resets on kmaster02/node04 because
         # the node came back before anyone looked.
@@ -264,16 +264,18 @@ spec:
               An unplanned reboot is a hardware warning. Both kmaster02 and
               node04 have open root-cause investigations for exactly this.
 
+        # Sized for the 3 masters in use (kmaster01/03/05). Raise the threshold
+        # and the numbers below when kmaster02 or kmaster04 rejoins etcd.
         - alert: EtcdQuorumAtRisk
-          expr: count(kube_node_status_condition{condition="Ready", status="true"} == 1 and on(node) kube_node_role{role="control-plane"}) < 4
+          expr: count(kube_node_status_condition{condition="Ready", status="true"} == 1 and on(node) kube_node_role{role="control-plane"}) < 3
           for: 5m
           labels:
             severity: critical
             component: node
           annotations:
-            summary: "Only {{ $value }} of 5 control-plane nodes Ready"
+            summary: "Only {{ $value }} of 3 control-plane nodes Ready"
             description: >-
-              etcd has 5 members and needs 3 for quorum. At 3 Ready there is
+              etcd has 3 members and needs 2 for quorum. At 2 Ready there is
               ZERO slack — one more loss takes the API down entirely. Do not
               reboot or drain anything until this clears.
 
