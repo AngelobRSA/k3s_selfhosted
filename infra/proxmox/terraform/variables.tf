@@ -52,7 +52,6 @@ variable "masters" {
   #   - kmaster05 `node` reads "proxmox" but the VM actually runs on node05m920
   #     (moved 2026-08-09). Changing node_name on an existing VM can force
   #     RECREATION — needs a state mv / import, not an edit.
-  #   - kmaster05 `memory` reads 3072 but the live VM is 4096.
   #   - The "12GB total, VyOS uses 4GB" comment describes the OLD host and is
   #     stale; node05m920 has 7.6G total with ~2.1G available.
   default = {
@@ -81,7 +80,7 @@ variable "masters" {
       vmid          = 501
       template_vmid = 9010
       ip            = "192.168.0.32/24"
-      memory        = 3072 # ⚠️ drift: live VM is 4096
+      memory        = 5120 # raised live 2026-12-15; the ceiling for this 7.6G host
       cores         = 2
     }
   }
