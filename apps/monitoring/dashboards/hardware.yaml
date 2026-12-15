@@ -150,7 +150,7 @@ data:
         {
           "type": "timeseries",
           "title": "CPU temperature",
-          "description": "Thresholds match the alert rules exactly: 70C warns on cluster hosts, 80C on the desktop. Dashed lines are those thresholds.",
+          "description": "Alerts warn at 70C on cluster hosts, 80C on node04g4800 (65W CPU) and the desktop. Dashed lines are those thresholds.",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "gridPos": { "h": 9, "w": 17, "x": 0, "y": 7 },
           "targets": [

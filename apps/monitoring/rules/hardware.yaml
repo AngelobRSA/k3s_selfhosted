@@ -389,17 +389,25 @@ spec:
     # above, and thermal_zone0 reads ambient and would never fire.
     - name: bijouxlabs.thermal
       rules:
-        # TODO: 70C is calibrated for the 35W T-series hosts. node04g4800 runs a
-        # 65W i5-8500 that idles at ~69C, so this fires on its normal operating
-        # temperature. Needs a per-host threshold.
+        # 70C suits the 35W T-series hosts. node04g4800 runs a 65W i5-8500 that
+        # sits around 70C in normal use, so it warns at 80C (critical is 100C).
         - alert: HostCPUTemperatureWarning
           expr: |
             max by (nodename, instance) (
               node_hwmon_temp_celsius{
                 job="proxmox-node-exporter",
-                chip=~"platform_coretemp.*|.*k10temp.*"
+                chip=~"platform_coretemp.*|.*k10temp.*",
+                nodename!="node04g4800"
               }
             ) >= 70
+            or
+            max by (nodename, instance) (
+              node_hwmon_temp_celsius{
+                job="proxmox-node-exporter",
+                chip=~"platform_coretemp.*|.*k10temp.*",
+                nodename="node04g4800"
+              }
+            ) >= 80
           for: 5m
           labels:
             severity: warning
@@ -407,8 +415,8 @@ spec:
           annotations:
             summary: "CPU on {{ $labels.nodename }} at {{ $value | printf \"%.0f\" }}°C"
             description: >-
-              CPU temperature has been at or above 70°C for 5m. Not yet
-              critical.
+              CPU temperature has been at or above this host's warning threshold
+              (80°C on node04g4800, 70°C elsewhere) for 5m. Not yet critical.
 
         # The desktop's 5900X reports Tctl (TjMax 95C) and runs 80C legitimately
         # under load, so this uses a long window to catch "stuck hot".
