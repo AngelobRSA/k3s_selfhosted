@@ -30,11 +30,11 @@ spec:
     crds: CreateReplace
   values:
     service:
-      type: LoadBalancer
       annotations:
         metallb.universe.tf/loadBalancerIPs: "192.168.0.169"
       spec:
-        # MUST live under service.spec — this chart passes service.spec through
+        type: LoadBalancer
+        # externalTrafficPolicy MUST live under service.spec — this chart passes service.spec through
         # to the Service verbatim. Setting it as service.externalTrafficPolicy
         # (one level up) is silently discarded by Helm, which is why this
         # cluster ran Cluster policy while the config asked for Local.
