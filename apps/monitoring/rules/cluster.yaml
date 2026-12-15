@@ -359,3 +359,50 @@ spec:
               samples, so every range query silently returns empty and rules
               that depend on data will fail open. Backstop for the case where
               WAL writes succeed but ingestion has stalled.
+
+    # ------------------------------------------------------------------
+    # 2026-12-15: 41h API outage. Alloy sat at its 256Mi cgroup limit and
+    # re-read its own file pages at 300-400 MB/s per VM, saturating the NVMe
+    # shared with kmaster03, whose etcd fsync went to ~275ms. Nothing was
+    # OOM-killed, so no OOM or restart alert could see it.
+    #
+    # ⚠️ Do NOT "simplify" this to container_memory_failcnt: on these cgroup v2
+    # nodes it read 0 throughout the outage. Major page faults did show it.
+    # ------------------------------------------------------------------
+    - name: bijouxlabs.thrashing
+      rules:
+        - alert: ContainerMemoryThrashing
+          expr: |
+            sum by (namespace, pod, container) (
+              rate(container_memory_failures_total{container!="", failure_type="pgmajfault", scope="container"}[10m])
+            ) > 20
+          for: 15m
+          labels:
+            severity: warning
+            component: workload
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) is thrashing"
+            description: >-
+              {{ $value | printf "%.0f" }} major page faults/s for 15m: it keeps
+              re-reading its own pages from disk. Either the container is pinned
+              at its memory limit or the whole node is short of memory. It will
+              not be OOM-killed, and it can starve etcd on the same disk. Compare
+              memory.events in the pod's cgroup with MemAvailable on the node.
+
+        # Physical hosts only, so one busy guest disk does not alert twice.
+        # 1h rides out Longhorn rebuilds and backups.
+        - alert: HostDiskReadSaturated
+          expr: |
+            sum by (nodename, device) (
+              rate(node_disk_read_bytes_total{job="proxmox-node-exporter", device=~"sd.|nvme.n."}[10m])
+            ) > 150e6
+          for: 1h
+          labels:
+            severity: warning
+            component: storage
+          annotations:
+            summary: "{{ $labels.nodename }} {{ $labels.device }} reading {{ $value | humanize }}B/s for 1h"
+            description: >-
+              Sustained reads on a disk shared by every VM on this host, masters
+              included. Find the VM with /proc/<qemu pid>/io on the host, then
+              the process with /proc/*/io inside the guest.
