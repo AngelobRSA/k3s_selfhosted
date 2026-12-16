@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: homelab-mcp
-          image: ghcr.io/angelobrsa/homelab-mcp:v0.1.0
+          image: ghcr.io/angelobrsa/homelab-mcp:v0.2.0
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -44,6 +44,11 @@ spec:
               value: http://ollama.ollama.svc.cluster.local:11434
             - name: VIKUNJA_URL
               value: http://vikunja.vikunja.svc.cluster.local:3456
+            - name: RADAR_URL
+              value: http://radar.radar.svc.cluster.local:9280
+            # The ops agent runs on Angelo's desktop, so reports are unavailable when it is off.
+            - name: OPS_AGENT_URL
+              value: http://192.168.0.55:8787
             - name: ALLOWED_HOSTS
               value: mcp.bijouxlabs.cc
           envFrom:
