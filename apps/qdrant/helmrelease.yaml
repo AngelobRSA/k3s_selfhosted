@@ -41,12 +41,22 @@ spec:
       storageClassName: longhorn-single
       size: 10Gi
 
-    extraEnv:
+    # Admin key. Until 2026-12-16 this sat under `extraEnv`, which this chart does
+    # not have, so Helm dropped it silently and Qdrant ran with no auth at all.
+    # Clients don't get this key: each has a JWT signed with it, scoped to its own
+    # collection (minted by qdrant_token.py in the homelab-mcp repo). Rotating the
+    # key invalidates every one of those tokens.
+    # Use `env`, not the chart's `apiKey.valueFrom`: in 1.20.3 that renders an
+    # empty secret and never passes the key on.
+    env:
       - name: QDRANT__SERVICE__API_KEY
         valueFrom:
           secretKeyRef:
             name: qdrant-secret
             key: api-key
+    config:
+      service:
+        jwt_rbac: true
 
     ingress:
       enabled: true
