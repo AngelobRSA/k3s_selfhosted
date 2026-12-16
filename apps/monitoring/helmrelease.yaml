@@ -225,9 +225,14 @@ spec:
           # ntfy (only title/message are), so it cannot deep-link to each
           # alert's generatorURL — it points at our hardware dashboard.
           # Alertmanager itself has no ingress, so it is not an option.
+          #
+          # QUIET BY DESIGN (2026-12-17): priority=min means no sound and no
+          # vibration. This homelab has no on-call. Warnings are a record, and
+          # the PM (Claude Duet, via homelab-mcp) raises them when Angelo has
+          # set time aside. Only ntfy-critical may make a phone ring.
           - name: ntfy
             webhook_configs:
-              - url: "http://ntfy.ntfy.svc.cluster.local/bijouxlabs?template=bijouxlabs&click=https%3A%2F%2Fgrafana.bijouxlabs.cc%2Fd%2Fhardware-bijouxlabs"
+              - url: "http://ntfy.ntfy.svc.cluster.local/bijouxlabs?template=bijouxlabs&priority=min&click=https%3A%2F%2Fgrafana.bijouxlabs.cc%2Fd%2Fhardware-bijouxlabs"
                 send_resolved: true
 
           - name: ntfy-critical
@@ -328,6 +333,18 @@ spec:
               # low + critical arrive as one job rather than two.
               group_wait: 30s
               repeat_interval: 6h
+
+            # Upstream rates these critical, but nobody loses data or a service
+            # over them: they are monitoring talking about itself, or an API
+            # latency budget. Quiet. An explicit list on purpose, so a NEW
+            # critical rule still rings via the safety net at the bottom.
+            # Deliberately NOT here: anything that stops alerts from being
+            # recorded or delivered (D-003).
+            - matchers:
+                - alertname =~ "KubeAPIErrorBudgetBurn|KubeStateMetrics.+|PrometheusRemote.+|PrometheusTargetSyncFailure|AlertmanagerConfigInconsistent|AlertmanagerMembersInconsistent"
+                - severity = "critical"
+              receiver: ntfy
+              repeat_interval: 24h
 
             - matchers:
                 - alertname = "ProxmoxHostDown"
