@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: homelab-mcp
-          image: ghcr.io/angelobrsa/homelab-mcp:v0.2.1
+          image: ghcr.io/angelobrsa/homelab-mcp:v0.3.0
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -46,6 +46,8 @@ spec:
               value: http://vikunja.vikunja.svc.cluster.local:3456
             - name: RADAR_URL
               value: http://radar.radar.svc.cluster.local:9280
+            - name: PROMETHEUS_URL
+              value: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
             # The ops agent runs on Angelo's desktop, so reports are unavailable when it is off.
             - name: OPS_AGENT_URL
               value: http://192.168.0.55:8787
