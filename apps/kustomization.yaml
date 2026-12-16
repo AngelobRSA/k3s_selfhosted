@@ -17,6 +17,7 @@ resources:
   - ntfy
   - dumbpad
   - vikunja
+  - homelab-mcp
   - actualbudget
   - logging
   - eco-sunshine

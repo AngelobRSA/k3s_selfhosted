@@ -1,0 +1,27 @@
+# The tunnel forwards *.bijouxlabs.cc, so from outside this host sits behind
+# Cloudflare Access and the ZA-only rule like everything else. The app also
+# requires its own bearer token on every path except /healthz.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: homelab-mcp
+  namespace: homelab-mcp
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: mcp.bijouxlabs.cc
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: homelab-mcp
+                port:
+                  number: 8000
+  tls:
+    - hosts:
+        - mcp.bijouxlabs.cc

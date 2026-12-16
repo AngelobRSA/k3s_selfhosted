@@ -1,0 +1,67 @@
+# MCP server giving Claude Duet read access to Claude memory (Qdrant) and
+# list/create/update on Vikunja. Source: private repo AngelobRSA/homelab-mcp.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homelab-mcp
+  namespace: homelab-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: homelab-mcp
+  template:
+    metadata:
+      labels:
+        app: homelab-mcp
+    spec:
+      automountServiceAccountToken: false
+      # Private package. The secret is created by hand in this namespace, not in
+      # git, same as lilliput's.
+      imagePullSecrets:
+        - name: ghcr-pull-secret
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: homelab-mcp
+          image: ghcr.io/angelobrsa/homelab-mcp:v0.1.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: QDRANT_URL
+              value: http://qdrant.qdrant.svc.cluster.local:6333
+            - name: OLLAMA_URL
+              value: http://ollama.ollama.svc.cluster.local:11434
+            - name: VIKUNJA_URL
+              value: http://vikunja.vikunja.svc.cluster.local:3456
+            - name: ALLOWED_HOSTS
+              value: mcp.bijouxlabs.cc
+          envFrom:
+            - secretRef:
+                name: homelab-mcp-secret
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 15m
+              memory: 100Mi
+            limits:
+              memory: 256Mi
