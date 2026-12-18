@@ -9,11 +9,6 @@
         description: Self-hosted drive & file sync
         icon: owncloud.png
         siteMonitor: https://drive.bijouxlabs.cc
-    - Copyparty:
-        href: https://files.bijouxlabs.cc
-        description: Fileshare
-        icon: copyparty.png
-        siteMonitor: https://files.bijouxlabs.cc
     - PaperlessNGX:
         href: https://paperless.bijouxlabs.cc
         description: Document store
