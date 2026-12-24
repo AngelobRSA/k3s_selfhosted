@@ -6,6 +6,11 @@ resources:
   - deployment.yaml
   - service.yaml
   - ingress.yaml
+# These files have their own ${...} (nginx templates, JS), which Flux's strict
+# postBuild substitution would otherwise fail on, blocking every app.
+generatorOptions:
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
 # Hashed names, so editing a file rolls the pod.
 configMapGenerator:
   - name: fluidd-nginx
