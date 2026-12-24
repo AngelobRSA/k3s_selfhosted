@@ -48,6 +48,11 @@
         description: Smart-home automation
         icon: home-assistant.png
         siteMonitor: https://homeassistant.bijouxlabs.cc
+    - Fluidd:
+        href: https://fluidd.bijouxlabs.cc
+        description: K1C 3D printer control & camera
+        icon: fluidd.png
+        siteMonitor: https://fluidd.bijouxlabs.cc
 
 - Infrastructure:
     - Proxmox:

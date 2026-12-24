@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: fluidd
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+# Hashed names, so editing a file rolls the pod.
+configMapGenerator:
+  - name: fluidd-nginx
+    files:
+      - default.conf.template=files/default.conf.template
+  - name: fluidd-k1c
+    files:
+      - moonraker-shim.js=files/moonraker-shim.js
+      - camera.html=files/camera.html

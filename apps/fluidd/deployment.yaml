@@ -1,0 +1,79 @@
+# Web UI for the Creality K1C (2025), whose firmware ships no web UI of its own.
+# nginx serves Fluidd and proxies the printer's API on the same hostname, because
+# browsers block an https page from calling http://printer:7125 directly.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fluidd
+  namespace: fluidd
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fluidd
+  template:
+    metadata:
+      labels:
+        app: fluidd
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: fluidd
+          image: ghcr.io/fluidd-core/fluidd-unprivileged:v1.39.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            # Needs a DHCP reservation (printer MAC c0:8b:27:94:9e:74).
+            - name: PRINTER_HOST
+              value: 192.168.0.62
+          volumeMounts:
+            - name: nginx-templates
+              mountPath: /etc/nginx/templates
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d
+            - name: k1c
+              mountPath: /k1c
+            - name: tmp
+              mountPath: /tmp
+          # /healthz is answered by nginx itself, so the pod stays Ready while the
+          # printer is switched off.
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+      volumes:
+        - name: nginx-templates
+          configMap:
+            name: fluidd-nginx
+        - name: k1c
+          configMap:
+            name: fluidd-k1c
+        - name: nginx-conf
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}

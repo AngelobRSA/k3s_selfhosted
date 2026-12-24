@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- The printer's own page on :8000 with the video scaled to fit, plus reconnect. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>K1C camera</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+      video { display: block; width: 100%; height: 100%; object-fit: contain; }
+    </style>
+  </head>
+  <body>
+    <video id="video" autoplay muted playsinline controls></video>
+    <script>
+      const video = document.getElementById('video')
+      const RETRY_MS = 5000
+      // Needed even on the LAN: browsers hide their local IP behind a .local name, and
+      // the printer never sends video unless the offer also has a real address.
+      const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }]
+      let current
+
+      async function connect() {
+        const pc = (current = new RTCPeerConnection({ iceServers }))
+        let retrying = false
+        const retry = () => {
+          if (retrying || pc !== current) return
+          retrying = true
+          pc.close()
+          setTimeout(connect, RETRY_MS)
+        }
+
+        pc.ontrack = event => { video.srcObject = event.streams[0] }
+        pc.onconnectionstatechange = () => {
+          if (['failed', 'disconnected'].includes(pc.connectionState)) retry()
+        }
+
+        try {
+          pc.addTransceiver('video', { direction: 'sendrecv' })
+          await pc.setLocalDescription(await pc.createOffer())
+          // The printer takes one complete offer, so wait for every ICE candidate.
+          await new Promise(resolve => {
+            const check = () => pc.iceGatheringState === 'complete' && resolve()
+            pc.addEventListener('icegatheringstatechange', check)
+            check()
+          })
+          const { type, sdp } = pc.localDescription
+          const response = await fetch('/call/webrtc_local', {
+            method: 'POST',
+            headers: { 'Content-Type': 'plain/text' },
+            body: btoa(JSON.stringify({ type, sdp }))
+          })
+          if (!response.ok) throw new Error(`signalling: HTTP ${response.status}`)
+          await pc.setRemoteDescription(JSON.parse(atob(await response.text())))
+        } catch (error) {
+          console.error(error)
+          retry()
+        }
+      }
+
+      connect()
+    </script>
+  </body>
+</html>

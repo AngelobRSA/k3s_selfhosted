@@ -1,0 +1,26 @@
+# Fluidd has no login and the printer's API is open, so anyone who can load this
+# page can heat and move the printer. From outside, Cloudflare Access is the lock.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: fluidd
+  namespace: fluidd
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: fluidd.bijouxlabs.cc
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: fluidd
+                port:
+                  number: 80
+  tls:
+    - hosts:
+        - fluidd.bijouxlabs.cc
