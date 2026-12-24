@@ -14,7 +14,9 @@
     <video id="video" autoplay muted playsinline controls></video>
     <script>
       const video = document.getElementById('video')
-      const RETRY_MS = 5000
+      const RETRY_MS = 1000
+      const CONNECT_MS = 8000
+      const STALL_MS = 3000
       // Needed even on the LAN: browsers hide their local IP behind a .local name, and
       // the printer never sends video unless the offer also has a real address.
       const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }]
@@ -34,6 +36,21 @@
         pc.onconnectionstatechange = () => {
           if (['failed', 'disconnected'].includes(pc.connectionState)) retry()
         }
+
+        // The printer sometimes stalls mid-handshake, or stops sending while still
+        // "connected", which leaves a frozen picture. Reconnect if no data arrives.
+        let lastBytes = 0
+        let lastProgress = Date.now()
+        const watchdog = setInterval(async () => {
+          if (retrying || pc !== current) return clearInterval(watchdog)
+          for (const stat of (await pc.getStats()).values()) {
+            if (stat.type === 'inbound-rtp' && stat.bytesReceived > lastBytes) {
+              lastBytes = stat.bytesReceived
+              lastProgress = Date.now()
+            }
+          }
+          if (Date.now() - lastProgress > (lastBytes ? STALL_MS : CONNECT_MS)) retry()
+        }, 1000)
 
         try {
           pc.addTransceiver('video', { direction: 'sendrecv' })
