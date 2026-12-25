@@ -119,7 +119,7 @@ spec:
               allowPrivilegeEscalation: false
             image:
               repository: docker.io/gotenberg/gotenberg
-              tag: "8"
+              tag: "9"
             command:
               - gotenberg
               - --chromium-disable-javascript=true
