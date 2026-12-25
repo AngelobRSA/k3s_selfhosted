@@ -15,6 +15,7 @@
     <script>
       const video = document.getElementById('video')
       const RETRY_MS = 1000
+      const GATHER_MS = 5000
       const CONNECT_MS = 8000
       const STALL_MS = 3000
       // Needed even on the LAN: browsers hide their local IP behind a .local name, and
@@ -55,12 +56,16 @@
         try {
           pc.addTransceiver('video', { direction: 'sendrecv' })
           await pc.setLocalDescription(await pc.createOffer())
-          // The printer takes one complete offer, so wait for every ICE candidate.
+          // The printer takes one offer and no later candidates, so wait for the real
+          // address from STUN. Don't wait for "complete": Chromium can take far longer
+          // when some network interfaces can't reach the STUN server.
           await new Promise(resolve => {
-            const check = () => pc.iceGatheringState === 'complete' && resolve()
-            pc.addEventListener('icegatheringstatechange', check)
-            check()
+            pc.addEventListener('icecandidate', ({ candidate }) => {
+              if (!candidate || candidate.type === 'srflx') resolve()
+            })
+            setTimeout(resolve, GATHER_MS)
           })
+          lastProgress = Date.now()
           const { type, sdp } = pc.localDescription
           const response = await fetch('/call/webrtc_local', {
             method: 'POST',
